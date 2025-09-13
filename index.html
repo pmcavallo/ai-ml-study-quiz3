@@ -1,0 +1,751 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI/ML Quiz Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .topic-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .topic-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .btn-glow {
+            box-shadow: 0 0 5px rgba(59, 130, 246, 0.5), 0 0 10px rgba(59, 130, 246, 0.3);
+        }
+        /* Custom styles for the motivational modal */
+        #motivational-modal {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        .modal-content {
+            animation: slide-in 0.3s ease-out;
+        }
+        @keyframes slide-in {
+            from {
+                transform: translateY(-30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .difficulty-badge {
+            display: inline-block;
+            padding: 0.25em 0.6em;
+            font-size: 0.75em;
+            font-weight: 700;
+            line-height: 1;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: baseline;
+            border-radius: 0.375rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="app" class="max-w-4xl mx-auto p-4 sm:p-6 md:p-8">
+
+        <!-- Header and Navigation -->
+        <header class="mb-8">
+            <h1 class="text-4xl font-bold text-center text-gray-800 mb-2">AI/ML Quiz Platform</h1>
+            <p class="text-center text-gray-500">Sharpen your skills with our adaptive quiz engine.</p>
+            <nav class="mt-6">
+                <ul class="flex justify-center bg-white p-2 rounded-lg shadow-md">
+                    <li><button id="nav-quiz" class="px-6 py-2 rounded-md text-sm font-medium text-white bg-blue-600 focus:outline-none">Quiz</button></li>
+                    <li><button id="nav-reports" class="px-6 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-200 focus:outline-none">Reports</button></li>
+                </ul>
+            </nav>
+        </header>
+
+        <main>
+            <!-- Quiz View -->
+            <div id="quiz-view">
+                <!-- Topic Selection -->
+                <div id="topic-selection-view">
+                    <h2 class="text-2xl font-semibold mb-4 text-center">Choose a Topic</h2>
+                    <div id="topic-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- Topic cards will be dynamically inserted here -->
+                    </div>
+                </div>
+
+                <!-- Question View -->
+                <div id="question-view" class="hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <button id="back-to-topics-btn" class="text-blue-600 hover:underline">&larr; Back to Topics</button>
+                        <div id="quiz-header" class="text-right">
+                            <h2 class="text-xl font-bold">Topic: <span id="current-topic-text"></span></h2>
+                            <p class="text-sm text-gray-500">Difficulty: <span id="current-difficulty-text"></span> | Streak: <span id="current-streak-text"></span></p>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-lg">
+                        <p id="question-text" class="text-lg font-medium mb-6"></p>
+                        <div id="options-container" class="space-y-3">
+                            <!-- Options will be dynamically inserted here -->
+                        </div>
+                        <div id="feedback-container" class="mt-6 hidden">
+                             <div id="explanation-box" class="p-4 border-l-4 rounded-r-lg">
+                                <p class="font-semibold">Explanation:</p>
+                                <p id="explanation-text"></p>
+                            </div>
+                            <button id="next-question-btn" class="w-full mt-4 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors btn-glow">Next Question</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reports View -->
+            <div id="reports-view" class="hidden">
+                <h2 class="text-2xl font-semibold mb-4 text-center">Your Progress Report</h2>
+                 <div id="reports-container" class="bg-white p-6 rounded-lg shadow-lg">
+                     <p id="no-reports-text" class="text-center text-gray-500">No data yet. Start playing a quiz to see your report!</p>
+                     <div id="reports-content">
+                         <!-- Reports will be dynamically inserted here -->
+                     </div>
+                 </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Motivational Modal -->
+    <div id="motivational-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="modal-content bg-white rounded-lg shadow-2xl p-8 max-w-sm w-full text-center">
+            <div id="modal-icon" class="mx-auto mb-4">
+                <!-- SVG Icon will be inserted here -->
+            </div>
+            <h3 id="modal-title" class="text-2xl font-bold text-gray-800 mb-2"></h3>
+            <p id="modal-message" class="text-gray-600 mb-6"></p>
+            <button id="modal-close-btn" class="bg-blue-600 text-white py-2 px-6 rounded-lg hover:bg-blue-700 transition-colors">Keep Going!</button>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- DATA: Question Bank ---
+            const questionBank = {
+                aws: {
+                    name: "AWS",
+                    icon: `<svg class="w-12 h-12 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path></svg>`,
+                    easy: [
+                        { q: "Which AWS service is used for scalable object storage?", o: ["EC2", "S3", "RDS", "Lambda"], a: "S3", e: "Amazon S3 (Simple Storage Service) is an object storage service that offers industry-leading scalability, data availability, security, and performance." },
+                        { q: "What does EC2 stand for?", o: ["Elastic Cloud Compute", "Elastic Compute Cloud", "Electronic Cloud Computer", "External Compute Cloud"], a: "Elastic Compute Cloud", e: "EC2 (Elastic Compute Cloud) provides secure, resizable compute capacity in the cloud. It's designed to make web-scale cloud computing easier for developers." },
+                        { q: "Which service is a managed relational database service?", o: ["DynamoDB", "Redshift", "RDS", "ElastiCache"], a: "RDS", e: "Amazon RDS (Relational Database Service) makes it easy to set up, operate, and scale a relational database in the cloud." },
+                        { q: "What is the primary purpose of AWS IAM?", o: ["To monitor application performance", "To manage access to AWS services and resources securely", "To deploy applications", "To store files"], a: "To manage access to AWS services and resources securely", e: "AWS Identity and Access Management (IAM) enables you to manage access to AWS services and resources securely." },
+                        { q: "Which AWS service allows you to run code without provisioning servers?", o: ["EC2", "Beanstalk", "Lambda", "Lightsail"], a: "Lambda", e: "AWS Lambda is a serverless compute service that lets you run code without provisioning or managing servers." },
+                        { q: "What is an AWS Region?", o: ["A single data center", "A physical location in the world with multiple Availability Zones", "A content delivery network endpoint", "A type of EC2 instance"], a: "A physical location in the world with multiple Availability Zones", e: "An AWS Region is a geographical area. Each Region consists of multiple, isolated, and physically separate Availability Zones." },
+                        { q: "Which service would you use to distribute traffic to multiple EC2 instances?", o: ["Route 53", "CloudFront", "Direct Connect", "Elastic Load Balancer"], a: "Elastic Load Balancer", e: "Elastic Load Balancing (ELB) automatically distributes incoming application traffic across multiple targets, such as Amazon EC2 instances." },
+                        { q: "What is an AMI?", o: ["A type of security key", "A virtual server", "An Amazon Machine Image, a template for an EC2 instance", "A billing alarm"], a: "An Amazon Machine Image, a template for an EC2 instance", e: "An Amazon Machine Image (AMI) provides the information required to launch an instance, which is a virtual server in the cloud." }
+                    ],
+                    medium: [
+                        { q: "What is the primary function of an AWS VPC?", o: ["To store data", "To run serverless code", "To provision a logically isolated section of the AWS Cloud", "To manage user identities"], a: "To provision a logically isolated section of the AWS Cloud", e: "Amazon Virtual Private Cloud (VPC) lets you provision a logically isolated section of the AWS Cloud where you can launch AWS resources in a virtual network that you define." },
+                        { q: "Which AWS service helps in decoupling application components?", o: ["S3", "SQS", "EC2", "CloudFront"], a: "SQS", e: "Amazon SQS (Simple Queue Service) offers a secure, durable, and available hosted queue that lets you integrate and decouple distributed software systems and components." },
+                        { q: "What is the difference between a Security Group and a Network ACL?", o: ["Security Groups are stateful; NACLs are stateless", "Security Groups operate at the instance level; NACLs at the subnet level", "Security Groups only allow rules; NACLs have allow and deny rules", "All of the above"], a: "All of the above", e: "Security Groups act as a firewall for associated EC2 instances (stateful), while Network ACLs act as a firewall for associated subnets (stateless)." },
+                        { q: "Which S3 storage class is best for data with unpredictable access patterns?", o: ["S3 Standard", "S3 Intelligent-Tiering", "S3 Glacier", "S3 One Zone-IA"], a: "S3 Intelligent-Tiering", e: "S3 Intelligent-Tiering is designed to optimize costs by automatically moving data to the most cost-effective access tier, without performance impact or operational overhead." },
+                        { q: "What is AWS CloudFormation?", o: ["A monitoring service", "A service for infrastructure as code (IaC)", "A CI/CD service", "A database service"], a: "A service for infrastructure as code (IaC)", e: "AWS CloudFormation provides an easy way to model a collection of related AWS and third-party resources, provision them quickly and consistently, and manage them throughout their lifecycles." },
+                        { q: "What is the purpose of Amazon Route 53?", o: ["To route network traffic within a VPC", "A scalable Domain Name System (DNS) web service", "To provide dedicated network connections", "To cache content globally"], a: "A scalable Domain Name System (DNS) web service", e: "Amazon Route 53 is a highly available and scalable cloud Domain Name System (DNS) web service, designed to give developers and businesses a reliable way to route end users to internet applications." },
+                        { q: "Which service is a fully managed NoSQL database service?", o: ["RDS", "Aurora", "DynamoDB", "Redshift"], a: "DynamoDB", e: "Amazon DynamoDB is a key-value and document database that delivers single-digit millisecond performance at any scale." },
+                        { q: "How can you grant an EC2 instance access to an S3 bucket without using access keys?", o: ["By configuring a public bucket policy", "By using an IAM Role", "By embedding credentials in the application", "It's not possible"], a: "By using an IAM Role", e: "You can use an IAM role to provide permissions to services. An IAM role is similar to a user, in that it is an AWS identity with permission policies that determine what the identity can and cannot do in AWS." }
+                    ],
+                    hard: [
+                        { q: "How can you achieve high availability for a database in AWS?", o: ["Using a single large EC2 instance", "Deploying it across multiple Availability Zones", "Storing backups in Glacier", "Using AWS Snowball"], a: "Deploying it across multiple Availability Zones", e: "For high availability, services like RDS Multi-AZ deployments automatically provision and maintain a synchronous standby replica in a different Availability Zone (AZ)." },
+                        { q: "What is AWS Lambda's maximum execution time?", o: ["5 minutes", "10 minutes", "15 minutes", "30 minutes"], a: "15 minutes", e: "AWS Lambda functions can run for up to 15 minutes (900 seconds) per execution." },
+                        { q: "What is the difference between Amazon Kinesis Data Streams and Kinesis Data Firehose?", o: ["Streams are for real-time processing; Firehose is for loading data into destinations", "Streams require manual scaling; Firehose is fully managed", "Streams retain data for a configurable period; Firehose does not store data itself", "All of the above"], a: "All of the above", e: "Kinesis Data Streams is for custom, real-time processing with manual scaling, while Kinesis Data Firehose is a fully managed service for loading streaming data into destinations like S3, Redshift, or Elasticsearch." },
+                        { q: "In the context of DynamoDB, what is the difference between eventual consistency and strong consistency reads?", o: ["Strongly consistent reads are faster", "Eventual consistency might not reflect the results of a recent write", "Eventual consistency costs more", "There is no difference"], a: "Eventual consistency might not reflect the results of a recent write", e: "A strongly consistent read returns a result that reflects all writes that received a successful response prior to the read. An eventually consistent read might not, but has lower latency and cost." },
+                        { q:"What is AWS Fargate?",o:["A serverless compute engine for containers","A file storage gateway","A GPU-optimized EC2 instance","A service for managing Kubernetes clusters"],a:"A serverless compute engine for containers",e:"AWS Fargate is a technology that you can use with Amazon ECS to run containers without having to manage servers or clusters of Amazon EC2 instances."},
+                        { q: "What is the purpose of an AWS Transit Gateway?", o: ["To connect an on-premises datacenter to a VPC", "To peer two VPCs together", "To act as a central hub to connect multiple VPCs and on-premises networks", "To provide low-latency access to AWS services"], a: "To act as a central hub to connect multiple VPCs and on-premises networks", e: "An AWS Transit Gateway is a network transit hub that you can use to interconnect your virtual private clouds (VPCs) and on-premises networks." },
+                        { q: "What is AWS Step Functions primarily used for?", o: ["Running ETL jobs", "Orchestrating serverless workflows and microservices", "Managing CI/CD pipelines", "Deploying containerized applications"], a: "Orchestrating serverless workflows and microservices", e: "AWS Step Functions is a serverless function orchestrator that makes it easy to sequence AWS Lambda functions and multiple AWS services into business-critical applications." },
+                        { q: "Which AWS service helps protect against DDoS attacks?", o: ["AWS WAF", "AWS Shield", "Amazon GuardDuty", "AWS Secrets Manager"], a: "AWS Shield", e: "AWS Shield is a managed Distributed Denial of Service (DDoS) protection service that safeguards applications running on AWS. All AWS customers benefit from the automatic protections of AWS Shield Standard, at no additional charge." }
+                    ]
+                },
+                gcp: {
+                    name: "GCP",
+                    icon: `<svg class="w-12 h-12 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7.014A8.003 8.003 0 0122 12c0 3.771-2.502 6.941-6.002 7.014-2.484-2.015-2.986-5.014-2.986-7.014 2 1 2.657 1.343 2.657 1.343a8 8 0 01-2.014 5.328z"></path></svg>`,
+                    easy: [
+                        { q: "What is Google's equivalent to AWS S3?", o: ["Cloud Storage", "BigQuery", "Compute Engine", "Cloud SQL"], a: "Cloud Storage", e: "Google Cloud Storage is a unified object storage service, similar in function to Amazon S3." },
+                        { q: "Which GCP service is used to run virtual machines?", o: ["Cloud Functions", "Kubernetes Engine", "Compute Engine", "App Engine"], a: "Compute Engine", e: "Compute Engine offers virtual machines running in Google's data centers and worldwide fiber network." },
+                        { q: "What is the basic organizational unit for resources in GCP?", o: ["Folder", "Organization", "Project", "Bucket"], a: "Project", e: "All Google Cloud resources are organized into projects. Projects form the basis for creating, enabling, and using all Google Cloud services." },
+                        { q: "Which GCP service is a fully-managed, serverless platform for developing and hosting web applications?", o: ["Compute Engine", "App Engine", "Cloud Functions", "Kubernetes Engine"], a: "App Engine", e: "Google App Engine is a Platform as a Service (PaaS) that lets you build and run applications on Google's infrastructure." },
+                        { q: "What is Cloud SQL in GCP?", o: ["A NoSQL database", "A fully-managed relational database service for MySQL, PostgreSQL, and SQL Server", "A data warehouse", "An in-memory data store"], a: "A fully-managed relational database service for MySQL, PostgreSQL, and SQL Server", e: "Cloud SQL is a service that makes it easy to set up, maintain, manage, and administer your relational databases on Google Cloud." },
+                        { q: "Which service is used for serverless, event-driven compute in GCP?", o: ["Cloud Run", "App Engine", "Cloud Functions", "Compute Engine"], a: "Cloud Functions", e: "Cloud Functions is a lightweight, event-based, asynchronous compute solution that allows you to create small, single-purpose functions that respond to cloud events without the need to manage a server." },
+                        { q: "What does VPC stand for in Google Cloud?", o: ["Virtual Private Cloud", "Virtual Project Container", "Volatile Public Cloud", "Virtual Processing Core"], a: "Virtual Private Cloud", e: "A Virtual Private Cloud (VPC) network is a virtual version of a physical network, implemented inside of Google's production network." },
+                        { q: "Which GCP service is used for managing containerized applications with Kubernetes?", o: ["Cloud Build", "Google Kubernetes Engine (GKE)", "Container Registry", "Cloud Run"], a: "Google Kubernetes Engine (GKE)", e: "GKE provides a managed environment for deploying, managing, and scaling your containerized applications using Google infrastructure." }
+                    ],
+                    medium: [
+                        { q: "What is BigQuery primarily used for?", o: ["Running containers", "Data warehousing and analytics", "Serving web content", "Managing DNS"], a: "Data warehousing and analytics", e: "BigQuery is a fully-managed, serverless data warehouse that enables scalable analysis over petabytes of data." },
+                         { q: "In GCP, what is the purpose of IAM?", o: ["To manage virtual networks", "To provide identity and access management", "To deploy applications", "To monitor performance"], a: "To provide identity and access management", e: "Cloud IAM (Identity and Access Management) lets you grant granular access to specific Google Cloud resources and prevents unwanted access to other resources." },
+                        { q: "What is the difference between Cloud Run and Cloud Functions?", o: ["Cloud Run is for containers, Cloud Functions is for code snippets", "Cloud Run supports any language, Cloud Functions only supports a few", "Cloud Run can handle long-running requests, Cloud Functions have a timeout", "All of the above"], a: "All of the above", e: "Cloud Run is a managed compute platform that enables you to run stateless containers, while Cloud Functions is event-driven for short-running code. Cloud Run is generally more flexible." },
+                        { q: "What is Google Cloud's Pub/Sub?", o: ["A relational database", "A global, real-time messaging service", "A DNS service", "A content delivery network"], a: "A global, real-time messaging service", e: "Cloud Pub/Sub is a fully-managed real-time messaging service that allows you to send and receive messages between independent applications." },
+                        { q: "Which of these is a NoSQL database offering on GCP?", o: ["Cloud SQL", "Spanner", "Bigtable", "BigQuery"], a: "Bigtable", e: "Cloud Bigtable is a sparsely populated table that can scale to billions of rows and thousands of columns, enabling you to store terabytes or even petabytes of data. It is a NoSQL wide-column database." },
+                        { q: "What is the purpose of Cloud Armor?", o: ["To scan for vulnerabilities in code", "To encrypt data at rest", "To help protect applications and websites against denial of service and web attacks", "To manage user identities"], a: "To help protect applications and websites against denial of service and web attacks", e: "Google Cloud Armor security policies help you protect your Google Cloud Armor-enabled applications from distributed denial-of-service (DDoS) attacks and other web-based threats." },
+                        { q: "What is the difference between a regional and a multi-regional bucket in Cloud Storage?", o: ["Multi-regional has lower latency for users in one region", "Regional buckets are cheaper", "Multi-regional provides geo-redundancy by storing data in multiple regions", "Both B and C"], a: "Both B and C", e: "Regional buckets store data in a single region and are cheaper. Multi-regional buckets store data across multiple regions, providing higher availability and geo-redundancy, but at a higher cost." },
+                        { q: "What is Cloud Build used for?", o: ["To build virtual machines", "To build, test, and deploy software quickly across all languages", "To build data pipelines", "To build user interfaces"], a: "To build, test, and deploy software quickly across all languages", e: "Cloud Build is a service that executes your builds on Google Cloud infrastructure. It can import source code, execute a build to your specifications, and produce artifacts such as Docker containers or Java archives." }
+                    ],
+                    hard: [
+                         { q: "What is the difference between Google App Engine Standard and Flexible environments?", o: ["Standard is for Go only, Flexible is for all languages", "Standard is cheaper, Flexible is more expensive", "Standard has a sandbox environment with language-specific runtimes, Flexible runs apps in Docker containers", "There is no difference"], a: "Standard has a sandbox environment with language-specific runtimes, Flexible runs apps in Docker containers", e: "The key difference is control. App Engine Standard provides pre-configured runtimes in a sandbox, while Flexible lets you use custom runtimes in Docker containers on Compute Engine VMs." },
+                        { q: "Which GCP service provides a managed environment for deploying, managing, and scaling containerized applications using Kubernetes?", o: ["Cloud Run", "Compute Engine", "Google Kubernetes Engine (GKE)", "App Engine"], a: "Google Kubernetes Engine (GKE)", e: "GKE is GCP's managed Kubernetes service for running containerized applications." },
+                        { q: "What distinguishes Google Cloud Spanner from other relational databases like Cloud SQL?", o: ["It's a NoSQL database", "It combines the benefits of relational databases with non-relational horizontal scalability", "It only supports the SQL dialect", "It is cheaper than Cloud SQL"], a: "It combines the benefits of relational databases with non-relational horizontal scalability", e: "Cloud Spanner is the only enterprise-grade, globally-distributed, and strongly-consistent database service built for the cloud specifically to combine the benefits of relational database structure with non-relational horizontal scale." },
+                        { q: "What is Anthos?", o: ["A serverless compute platform", "A hybrid and multi-cloud application modernization platform", "A data warehouse solution", "A machine learning service"], a: "A hybrid and multi-cloud application modernization platform", e: "Google Anthos is a platform for managing your applications across multiple clouds—including AWS, Azure, and on-premises datacenters—alongside Google Cloud." },
+                        { q: "In the context of BigQuery, what is the difference between on-demand and flat-rate pricing?", o: ["On-demand charges per query based on data scanned; flat-rate provides dedicated query processing capacity for a fixed cost", "Flat-rate is always cheaper", "On-demand is for streaming data only", "Flat-rate has a data scan limit"], a: "On-demand charges per query based on data scanned; flat-rate provides dedicated query processing capacity for a fixed cost", e: "On-demand pricing is flexible and based on usage, which is good for getting started. Flat-rate pricing is better for predictable, high-volume workloads where you want a fixed monthly cost." },
+                        { q: "What is the purpose of a VPC Network Peering in GCP?", o: ["To connect a VPC to the public internet", "To connect two VPC networks so they can communicate internally using private IP addresses", "To create a firewall rule", "To connect a VPC to an on-premise network"], a: "To connect two VPC networks so they can communicate internally using private IP addresses", e: "VPC Network Peering allows internal IP address connectivity across two Virtual Private Cloud (VPC) networks regardless of whether they belong to the same project or the same organization." },
+                        { q: "What is Cloud Dataflow?", o: ["A serverless data warehouse", "A managed service for developing and executing a wide range of data processing patterns", "A message queue service", "A relational database"], a: "A managed service for developing and executing a wide range of data processing patterns", e: "Cloud Dataflow is a fully managed streaming analytics service that minimizes latency, processing time, and cost through autoscaling and batch processing. It's based on the open-source Apache Beam project." },
+                        { q: "How does Identity-Aware Proxy (IAP) improve security?", o: ["It encrypts database connections", "It uses identity and context to guard access to your applications and VMs", "It scans for malware in Cloud Storage", "It provides DDoS protection"], a: "It uses identity and context to guard access to your applications and VMs", e: "IAP works by verifying a user's identity and the context of their request to determine if they should be allowed to access an application. It allows you to establish a central authorization layer for applications accessed by HTTPS, so you can use an application-level access control model instead of relying on network-level firewalls." }
+                    ]
+                },
+                python: {
+                    name: "Python",
+                    icon: `<svg class="w-12 h-12 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>`,
+                    easy: [
+                        { q: "What keyword is used to define a function in Python?", o: ["def", "function", "define", "fun"], a: "def", e: "The `def` keyword is used to create, or define, a function in Python." },
+                        { q: "Which of the following data types is immutable?", o: ["list", "dict", "set", "tuple"], a: "tuple", e: "Tuples are ordered collections of items that are immutable, meaning their contents cannot be changed after creation." },
+                        { q: "How do you add a comment in Python?", o: ["// This is a comment", "/* This is a comment */", "# This is a comment", "<!-- This is a comment -->"], a: "# This is a comment", e: "In Python, comments are created by placing a hash mark (#) in front of the text." },
+                        { q: "Which operator is used for exponentiation?", o: ["^", "**", "exp()", "pow"], a: "**", e: "The `**` operator is used to raise a number to the power of another. For example, `2 ** 3` is 8." },
+                        { q: "What does the `len()` function do?", o: ["Returns the largest value", "Returns the length of an object", "Converts to lowercase", "Loads a library"], a: "Returns the length of an object", e: "The `len()` function returns the number of items in an object, such as a string, list, or tuple." },
+                        { q: "How do you get the last item from a list named `my_list`?", o: ["my_list.last()", "my_list[-1]", "my_list[len(my_list)]", "my_list.get_last()"], a: "my_list[-1]", e: "Python supports negative indexing. `-1` refers to the last item, `-2` to the second to last, and so on." },
+                        { q: "Which statement is used to stop a loop?", o: ["stop", "exit", "break", "return"], a: "break", e: "The `break` statement is used to exit a `for` loop or a `while` loop." },
+                        { q: "How do you create a dictionary in Python?", o: ["{ 'key': 'value' }", "( 'key': 'value' )", "[ 'key': 'value' ]", "< 'key': 'value' >"], a: "{ 'key': 'value' }", e: "Dictionaries are created using curly braces `{}` and consist of key-value pairs." }
+                    ],
+                    medium: [
+                        { q: "What is a list comprehension in Python?", o: ["A way to create lists using a for loop inside brackets", "A function to understand lists", "A detailed description of a list", "A method to compress lists"], a: "A way to create lists using a for loop inside brackets", e: "List comprehensions provide a concise way to create lists. The syntax is `[expression for item in iterable]`." },
+                        { q:"What does the `*args` syntax in a function definition mean?", o:["It requires 'args' as an argument", "It allows for a variable number of keyword arguments", "It allows for a variable number of positional arguments", "It's a pointer to the 'args' variable"], a: "It allows for a variable number of positional arguments", e: "`*args` is used to pass a variable-length, non-keyworded argument list to a function. It's collected into a tuple." },
+                        { q: "What is the difference between a list and a tuple?", o: ["Lists are mutable, tuples are immutable", "Tuples are faster than lists", "Lists use `[]`, tuples use `()`", "All of the above"], a: "All of the above", e: "The primary difference is that lists can be modified after creation (mutable), while tuples cannot (immutable). This makes tuples slightly more memory-efficient and faster." },
+                        { q: "What does the `__init__` method do in a Python class?", o: ["It initializes the class variables", "It's a constructor that runs when an object is created", "It is called when the object is destroyed", "It's used for inheritance"], a: "It's a constructor that runs when an object is created", e: "The `__init__` method is the constructor for a class. It is called automatically whenever a new object of that class is instantiated." },
+                        { q: "How do you handle exceptions in Python?", o: ["Using `try...except` blocks", "Using `if...else` statements", "Using `check...error` blocks", "Python handles them automatically"], a: "Using `try...except` blocks", e: "The `try` block lets you test a block of code for errors. The `except` block lets you handle the error." },
+                        { q: "What is a Python generator?", o: ["A function that generates random numbers", "A special function that returns a lazy iterator", "A class that generates objects", "A tool for generating documentation"], a: "A special function that returns a lazy iterator", e: "Generators are functions that use the `yield` keyword. They produce a sequence of values over time, but only generate one value at a time, which is memory efficient for large datasets." },
+                        { q: "What is the purpose of the `if __name__ == '__main__':` block?", o: ["It's a required part of every Python script", "It defines the main function", "It allows code to be run only when the file is executed as a script", "It checks the Python version"], a: "It allows code to be run only when the file is executed as a script", e: "This block of code will only execute if the file is run directly by the Python interpreter, not when it is imported as a module into another script." },
+                        { q: "What is the difference between `==` and `is` in Python?", o: ["They are identical", "`==` compares the values of objects, `is` compares their memory addresses", "`is` is used for numbers, `==` is for strings", "`==` is faster than `is`"], a: "`==` compares the values of objects, `is` compares their memory addresses", e: "`==` checks for equality (do they have the same content?), while `is` checks for identity (are they the same object in memory?)." }
+                    ],
+                    hard: [
+                        { q: "What is the Global Interpreter Lock (GIL) in Python?", o: ["A security feature", "A mutex that allows only one thread to execute Python bytecode at a time", "A tool for global variables", "A way to lock the interpreter version"], a: "A mutex that allows only one thread to execute Python bytecode at a time", e: "The GIL is a mutex that protects access to Python objects, preventing multiple threads from executing Python bytecode at the same time within a single process. This means CPython doesn't allow for true parallel execution of threads." },
+                        { q: "What are decorators used for in Python?", o: ["To style code", "To add functionality to an existing function or class without modifying its structure", "To delete functions", "To document code"], a: "To add functionality to an existing function or class without modifying its structure", e: "Decorators are a design pattern in Python that allows a user to add new functionality to an existing object without modifying its structure. They are typically expressed with the `@decorator` syntax." },
+                        { q: "What are metaclasses in Python?", o: ["Classes that create other classes", "A special type of class variable", "Interfaces for classes", "A way to inherit from multiple classes"], a: "Classes that create other classes", e: "A metaclass is a class whose instances are classes. Just as a class defines how an instance of the class behaves, a metaclass defines how a class behaves. The `type` class is the default metaclass." },
+                        { q: "Explain the difference between `__str__` and `__repr__` in a Python class.", o: ["`__str__` is for developers, `__repr__` is for users", "`__str__` returns a user-friendly representation, `__repr__` returns an unambiguous, developer-friendly representation", "They are interchangeable", "`__repr__` is required, `__str__` is optional"], a: "`__str__` returns a user-friendly representation, `__repr__` returns an unambiguous, developer-friendly representation", e: "`repr()` is intended to be an unambiguous representation of the object, useful for debugging. `str()` is intended to be a readable representation for end-users. If `__str__` is not defined, `__repr__` is used as a fallback." },
+                        { q: "What is a context manager and what is the `with` statement used for?", o: ["To manage global variables", "To ensure resources are properly managed by handling their setup and teardown", "To manage the context of a web request", "To create a secure code execution environment"], a: "To ensure resources are properly managed by handling their setup and teardown", e: "A context manager (defined by `__enter__` and `__exit__` methods) is used with the `with` statement to manage resources like file streams or network connections, ensuring they are automatically closed or released even if errors occur." },
+                        { q: "How does Python's memory management work?", o: ["It uses manual memory allocation like C", "It uses a system of reference counting and a cyclic garbage collector", "Memory is never freed", "It uses a stack-based allocation only"], a: "It uses a system of reference counting and a cyclic garbage collector", e: "Python's memory is primarily managed by reference counting. Every object has a count of references to it. When the count drops to zero, the object is deallocated. A cyclic garbage collector is also used to detect and clean up reference cycles." },
+                        { q: "What are Descriptors in Python?", o: ["A way to describe code in comments", "Objects that have `__get__`, `__set__`, and `__delete__` methods for attribute access", "A template for creating objects", "A type of data structure"], a: "Objects that have `__get__`, `__set__`, and `__delete__` methods for attribute access", e: "A descriptor is an object attribute with 'binding behavior', one whose attribute access has been overridden by methods in the descriptor protocol. They are the mechanism behind properties, methods, static methods, class methods, and `super()`." },
+                        { q: "What is the difference between a shallow copy and a deep copy?", o: ["There is no difference", "A shallow copy creates a new object but inserts references to the original's nested objects; a deep copy creates a new object and recursively copies all nested objects", "A deep copy is faster", "A shallow copy is only for lists"], a: "A shallow copy creates a new object but inserts references to the original's nested objects; a deep copy creates a new object and recursively copies all nested objects", e: "Shallow copy means changes to nested objects in the copy will affect the original. Deep copy means the copy is fully independent of the original." }
+                    ]
+                },
+                sql: {
+                    name: "SQL",
+                    icon: `<svg class="w-12 h-12 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75M3.75 9.375v3.75c0 2.278 3.694 4.125 8.25 4.125s8.25-1.847 8.25-4.125v-3.75" /></svg>`,
+                    easy: [
+                        { q: "Which SQL clause is used to filter results?", o: ["FILTER", "WHERE", "SELECT", "ORDER BY"], a: "WHERE", e: "The `WHERE` clause is used to filter records and extract only those records that fulfill a specified condition." },
+                        { q: "What is the purpose of the `JOIN` clause?", o: ["To combine rows from two or more tables", "To add new rows", "To sort the result set", "To create a table"], a: "To combine rows from two or more tables", e: "A `JOIN` clause is used to combine rows from two or more tables, based on a related column between them." },
+                        { q: "Which statement is used to extract data from a database?", o: ["GET", "OPEN", "SELECT", "EXTRACT"], a: "SELECT", e: "`SELECT` is used to query the database and retrieve data that matches criteria that you specify." },
+                        { q: "What does `ORDER BY` do?", o: ["Groups rows", "Sorts the result set in ascending or descending order", "Filters the result set", "Calculates the order total"], a: "Sorts the result set in ascending or descending order", e: "The `ORDER BY` keyword is used to sort the result-set in ascending (ASC) or descending (DESC) order." },
+                        { q: "Which keyword is used to return only distinct (different) values?", o: ["UNIQUE", "DIFFERENT", "DISTINCT", "ONLY"], a: "DISTINCT", e: "The `SELECT DISTINCT` statement is used to return only distinct (different) values." },
+                        { q: "What is a primary key?", o: ["A key to open the database", "A column that uniquely identifies each row in a table", "The first column in a table", "A foreign key"], a: "A column that uniquely identifies each row in a table", e: "A primary key is a constraint that uniquely identifies each record in a table. Primary keys must contain UNIQUE values and cannot contain NULL values." },
+                        { q: "Which clause is used with aggregate functions to group the result-set by one or more columns?", o: ["GROUP", "HAVING", "GROUP BY", "SORT"], a: "GROUP BY", e: "The `GROUP BY` statement groups rows that have the same values into summary rows, like 'find the number of customers in each country'." },
+                        { q: "Which operator is used to search for a specified pattern in a column?", o: ["PATTERN", "SEARCH", "LIKE", "MATCH"], a: "LIKE", e: "The `LIKE` operator is used in a `WHERE` clause to search for a specified pattern in a column, often with wildcards like `%`." }
+                    ],
+                    medium: [
+                        { q: "What is the difference between `UNION` and `UNION ALL`?", o: ["They are the same", "`UNION` removes duplicate rows, `UNION ALL` does not", "`UNION ALL` is faster", "Both B and C"], a: "Both B and C", e: "`UNION` combines the result set of two or more SELECT statements but removes duplicate rows. `UNION ALL` also combines the result sets but includes all duplicate rows, which makes it generally faster." },
+                        { q: "Which type of JOIN returns all records from the left table, and the matched records from theright table?", o: ["INNER JOIN", "RIGHT JOIN", "FULL OUTER JOIN", "LEFT JOIN"], a: "LEFT JOIN", e: "The `LEFT JOIN` keyword returns all records from the left table (table1), and the matching records from the right table (table2). The result is NULL from the right side if there is no match." },
+                        { q: "What is the difference between `WHERE` and `HAVING` clauses?", o: ["`WHERE` is used before `GROUP BY`, `HAVING` is used after", "`WHERE` filters rows, `HAVING` filters groups", "They can be used interchangeably", "Both A and B"], a: "Both A and B", e: "`WHERE` is applied to individual rows before they are grouped. `HAVING` is applied to the groups of rows after the `GROUP BY` clause has been applied." },
+                        { q: "What is a subquery (or nested query)?", o: ["A query that is faster than a normal query", "A query that is nested inside another query", "A query that uses multiple tables", "A query that updates data"], a: "A query that is nested inside another query", e: "A subquery is a query that is embedded within the `WHERE` or `HAVING` clause of another SQL query, or in the `SELECT` list or `FROM` clause." },
+                        { q: "What is a Common Table Expression (CTE)?", o: ["A temporary named result set that you can reference within a SELECT, INSERT, UPDATE, or DELETE statement", "A permanent table", "A type of database index", "A comment in SQL"], a: "A temporary named result set that you can reference within a SELECT, INSERT, UPDATE, or DELETE statement", e: "CTEs are defined using the `WITH` clause and help to break down complex queries into simpler, more readable logical blocks." },
+                        { q: "What is the purpose of an index in a database?", o: ["To slow down data retrieval", "To improve the speed of data retrieval operations on a database table", "To provide a unique identifier for rows", "To store data temporarily"], a: "To improve the speed of data retrieval operations on a database table", e: "Indexes are used to quickly locate data without having to search every row in a database table every time a table is accessed. They are crucial for performance." },
+                        { q: "What does the `CASE` statement do?", o: ["Changes the case of text", "Goes through conditions and returns a value when the first condition is met", "Creates a new table", "Filters results like `WHERE`"], a: "Goes through conditions and returns a value when the first condition is met", e: "The `CASE` statement is like an `IF-THEN-ELSE` statement in other programming languages. It allows you to add conditional logic to your SQL queries." },
+                        { q: "What is a foreign key?", o: ["A key that is not from your country", "A key used to link two tables together", "A key that is not a primary key", "A backup primary key"], a: "A key used to link two tables together", e: "A foreign key is a key in one table that refers to the primary key in another table. It is used to establish and enforce a link between the data in two tables." }
+                    ],
+                    hard: [
+                        { q: "What is a window function in SQL?", o: ["A function that operates on a set of rows and returns a single value for each row from the underlying query", "A function to open a new database window", "A function that groups rows into a single output row", "A way to filter data before grouping"], a: "A function that operates on a set of rows and returns a single value for each row from the underlying query", e: "A window function performs a calculation across a set of table rows that are somehow related to the current row. This is comparable to the type of calculation that can be done with an aggregate function, but unlike aggregate functions, use of a window function does not cause rows to become grouped into a single output row." },
+                        { q: "What is the difference between `DELETE`, `TRUNCATE`, and `DROP`?", o: ["They are all the same command", "DELETE is DML, TRUNCATE and DROP are DDL. TRUNCATE is faster than DELETE. DROP removes the table itself.", "DELETE removes rows, TRUNCATE removes columns, DROP removes the table", "DELETE and TRUNCATE are DDL, DROP is DML."], a: "DELETE is DML, TRUNCATE and DROP are DDL. TRUNCATE is faster than DELETE. DROP removes the table itself.", e: "DELETE is a DML command that removes rows one by one and can be rolled back. TRUNCATE is a DDL command that removes all rows at once and cannot be rolled back. DROP is a DDL command that removes the entire table structure and data permanently." },
+                        { q: "What are transaction isolation levels?", o: ["Security levels for users", "Settings that control the visibility of changes made by one transaction to other concurrent transactions", "Types of database backups", "Ways to optimize query performance"], a: "Settings that control the visibility of changes made by one transaction to other concurrent transactions", e: "Isolation levels like READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ, and SERIALIZABLE are used to control the locking behavior and manage trade-offs between concurrency and data consistency." },
+                        { q: "What is the N+1 query problem?", o: ["A security vulnerability", "When an application makes N additional queries to fetch the same data that could have been fetched in a single query", "A problem with database indexing", "A limitation on the number of joins in a query"], a: "When an application makes N additional queries to fetch the same data that could have been fetched in a single query", e: "This is a common performance anti-pattern where an ORM (Object-Relational Mapper) or code iterates over a list of items and executes a separate database query for each item to fetch related data, leading to very inefficient database usage." },
+                        { q: "What is a recursive CTE used for?", o: ["To repeat the same query multiple times", "To query hierarchical data, such as an organizational chart or bill of materials", "To create a copy of a table", "To improve query performance"], a: "To query hierarchical data, such as an organizational chart or bill of materials", e: "A recursive Common Table Expression (CTE) is a CTE that references itself. It's used to traverse hierarchical or graph-like data structures." },
+                        { q: "Explain the difference between clustered and non-clustered indexes.", o: ["Clustered indexes are faster", "A table can have multiple clustered indexes", "A clustered index determines the physical order of data in a table, while a non-clustered index has a separate structure that points back to the data rows", "Non-clustered indexes store the actual data"], a: "A clustered index determines the physical order of data in a table, while a non-clustered index has a separate structure that points back to the data rows", e: "Because a clustered index dictates the physical storage order, a table can only have one clustered index. A non-clustered index is a separate structure with pointers, so a table can have multiple non-clustered indexes." },
+                        { q: "What is the purpose of the `PIVOT` operator?", o: ["To rotate a table by 90 degrees", "To transform rows into columns, turning unique values from one column into multiple columns in the output", "To perform mathematical calculations", "To join a table to itself"], a: "To transform rows into columns, turning unique values from one column into multiple columns in the output", e: "The `PIVOT` operator is used to rotate a table-valued expression by turning the unique values from one column into multiple columns and aggregating results where required on any remaining column values." },
+                        { q: "What is a `MATERIALIZED VIEW`?", o: ["A view that is physically stored on disk and periodically updated from the base tables", "A temporary view that only exists during a session", "A view that cannot be queried directly", "Another name for a standard view"], a: "A view that is physically stored on disk and periodically updated from the base tables", e: "Unlike a standard view, which is essentially a stored query that is run every time it's accessed, a materialized view is a pre-computed result set. This provides faster query performance for complex aggregations at the cost of storage and data latency." }
+                    ]
+                },
+                 ai: {
+                    name: "AI",
+                    icon: `<svg class="w-12 h-12 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>`,
+                    easy: [
+                        { q: "What does 'AI' stand for?", o: ["Automated Intelligence", "Artificial Intelligence", "Algorithmic Inference", "Augmented Intellect"], a: "Artificial Intelligence", e: "AI stands for Artificial Intelligence, which is the theory and development of computer systems able to perform tasks that normally require human intelligence." },
+                        { q: "Which of these is a subfield of AI?", o: ["Quantum Computing", "Blockchain", "Machine Learning", "Augmented Reality"], a: "Machine Learning", e: "Machine Learning is a core subfield of AI that focuses on building systems that can learn from data." },
+                        { q: "Which of these tasks is an example of 'Narrow AI'?", o: ["A robot with human-like consciousness", "A self-driving car", "A computer that can perform any intellectual task a human can", "An AI that can feel emotions"], a: "A self-driving car", e: "Narrow AI (or Weak AI) is designed and trained for a particular task. A self-driving car is a complex system, but it is specialized for driving." },
+                        { q: "What is a 'chatbot'?", o: ["A robot that cleans", "A computer program designed to simulate human conversation", "A type of computer virus", "A hardware accelerator for AI"], a: "A computer program designed to simulate human conversation", e: "Chatbots are AI programs that users can talk to through chat interfaces, using text or voice." },
+                        { q: "The field of AI that gives computers the ability to process and understand human language is called what?", o: ["Computer Vision", "Natural Language Processing (NLP)", "Robotics", "Expert Systems"], a: "Natural Language Processing (NLP)", e: "NLP is a branch of AI that deals with the interaction between computers and humans using natural language." },
+                        { q: "What is 'Computer Vision'?", o: ["A way for computers to see the future", "A field of AI that trains computers to interpret and understand the visual world", "A type of computer monitor", "A programming language"], a: "A field of AI that trains computers to interpret and understand the visual world", e: "Using digital images from cameras and videos, and deep learning models, machines can accurately identify and classify objects." },
+                        { q: "What is an 'algorithm' in the context of AI?", o: ["A type of computer chip", "A set of rules or instructions for the computer to follow to solve a problem", "A brand of AI software", "A dataset"], a: "A set of rules or instructions for the computer to follow to solve a problem", e: "Algorithms are the foundation of AI, providing the computer with a step-by-step procedure for performing a task." },
+                        { q: "Who is often called the 'father of Artificial Intelligence'?", o: ["Alan Turing", "John McCarthy", "Geoffrey Hinton", "Bill Gates"], a: "John McCarthy", e: "John McCarthy coined the term 'Artificial Intelligence' in 1955 and organized the famous Dartmouth Conference in 1956, which is widely considered the birth of AI as a field." }
+                    ],
+                    medium: [
+                        { q: "What is the Turing Test used for?", o: ["To measure a computer's processing speed", "To test a machine's ability to exhibit intelligent behavior equivalent to, or indistinguishable from, that of a human", "To evaluate the security of an AI system", "To determine the best algorithm for a problem"], a: "To test a machine's ability to exhibit intelligent behavior equivalent to, or indistinguishable from, that of a human", e: "The Turing Test, developed by Alan Turing, is a test of a machine's ability to exhibit intelligent behavior. A human evaluator judges natural language conversations between a human and a machine designed to generate human-like responses." },
+                        { q: "What is 'Natural Language Processing' (NLP)?", o: ["A field of AI that deals with how computers process human language data", "A programming language for AI", "A type of neural network", "A hardware component for AI"], a: "A field of AI that deals with how computers process human language data", e: "NLP is a subfield of linguistics, computer science, and artificial intelligence concerned with the interactions between computers and human language." },
+                        { q: "What is an 'expert system' in AI?", o: ["A system that is an expert in all fields", "A computer system that emulates the decision-making ability of a human expert", "A system with a very large database", "A secure computer system"], a: "A computer system that emulates the decision-making ability of a human expert", e: "Expert systems are designed to solve complex problems in a particular domain, using a knowledge base of facts and rules." },
+                        { q: "What is the difference between supervised and unsupervised learning?", o: ["Supervised learning uses labeled data; unsupervised learning uses unlabeled data", "Supervised learning is for robots; unsupervised is for software", "Supervised is faster than unsupervised", "There is no difference"], a: "Supervised learning uses labeled data; unsupervised learning uses unlabeled data", e: "In supervised learning, the algorithm learns from data that has been manually labeled with the correct outcomes. In unsupervised learning, the algorithm must find patterns and structure in the data on its own." },
+                        { q: "What is a 'heuristic' in the context of AI search algorithms?", o: ["A guarantee to find the best solution", "A rule of thumb or an educated guess that helps guide a search to a solution more quickly", "A type of data structure", "An error in the algorithm"], a: "A rule of thumb or an educated guess that helps guide a search to a solution more quickly", e: "Heuristics are used to speed up the process of finding a satisfactory solution where an exhaustive search is impractical. For example, in a GPS routing system, the straight-line distance to the destination is a common heuristic." },
+                        { q: "What is 'knowledge representation' in AI?", o: ["Storing knowledge in a human brain", "The field of AI dedicated to representing information about the world in a form that a computer system can utilize", "A type of machine learning model", "A way to encrypt data"], a: "The field of AI dedicated to representing information about the world in a form that a computer system can utilize", e: "Knowledge representation involves thinking about the world in terms of agents and their properties, and creating formalisms to represent this knowledge, such as logic or semantic networks." },
+                        { q: "What is the 'Frame Problem' in AI?", o: ["A problem with computer vision frames", "The challenge of representing the effects of an action without having to explicitly represent all the things it does *not* affect", "A hardware limitation", "A data storage issue"], a: "The challenge of representing the effects of an action without having to explicitly represent all the things it does *not* affect", e: "For example, when a robot picks up a box, its location changes, but the color of the walls, the positions of other objects, etc., remain unchanged. Representing this efficiently is the essence of the frame problem." },
+                        { q: "Which of these search algorithms is considered an 'uninformed search'?", o: ["A* Search", "Greedy Best-First Search", "Breadth-First Search (BFS)", "Hill Climbing"], a: "Breadth-First Search (BFS)", e: "Uninformed (or blind) search algorithms have no additional information about the state space beyond what is provided in the problem definition. BFS, DFS, and Uniform Cost Search are examples. Informed search algorithms use heuristics." }
+                    ],
+                    hard: [
+                        { q: "What is the difference between 'strong AI' and 'weak AI'?", o: ["Strong AI is faster than weak AI", "Strong AI refers to a machine with consciousness and genuine understanding, while weak AI is designed to perform a narrow task", "Weak AI is older technology", "Strong AI uses neural networks, weak AI uses rule-based systems"], a: "Strong AI refers to a machine with consciousness and genuine understanding, while weak AI is designed to perform a narrow task", e: "Weak AI (or Narrow AI) is AI that is focused on one narrow task (e.g., a chatbot or a chess program). Strong AI (or Artificial General Intelligence, AGI) is a theoretical form of AI where a machine would have an intelligence equal to humans." },
+                        { q: "What is 'reinforcement learning'?", o: ["Learning from labeled data", "Learning by discovering patterns in unlabeled data", "Learning through trial and error by receiving rewards or punishments for actions", "A type of supervised learning"], a: "Learning through trial and error by receiving rewards or punishments for actions", e: "Reinforcement learning is an area of machine learning concerned with how intelligent agents ought to take actions in an environment in order to maximize the notion of cumulative reward." },
+                        { q: "What is the A* search algorithm?", o: ["A sorting algorithm", "An informed search algorithm that is guaranteed to find the optimal path to a goal", "A type of neural network", "An algorithm for data compression"], a: "An informed search algorithm that is guaranteed to find the optimal path to a goal", e: "A* (A-star) is a popular pathfinding algorithm that uses a heuristic to guide its search (like Greedy Best-First Search) but also takes into account the cost of the path already traveled (like Dijkstra's algorithm)." },
+                        { q: "What is a Bayesian Network?", o: ["A type of physical computer network", "A probabilistic graphical model that represents a set of variables and their conditional dependencies via a directed acyclic graph (DAG)", "A type of neural network with loops", "A social network for AI researchers"], a: "A probabilistic graphical model that represents a set of variables and their conditional dependencies via a directed acyclic graph (DAG)", e: "Bayesian networks are used for reasoning under uncertainty, allowing one to calculate the probability of events given evidence about other events." },
+                        { q: "What is the 'Minimax' algorithm commonly used for?", o: ["Optimizing neural networks", "In two-player, zero-sum games (like Tic-Tac-Toe or Chess) to find the optimal move", "Clustering data points", "Sorting large datasets"], a: "In two-player, zero-sum games (like Tic-Tac-Toe or Chess) to find the optimal move", e: "Minimax is a decision-making algorithm that minimizes the possible loss for a worst-case (maximum loss) scenario. It recursively finds the best move assuming the opponent will also play optimally." },
+                        { q: "What is the concept of 'explainable AI' (XAI)?", o: ["AI that can explain its own code", "A movement to make AI models more transparent and interpretable to humans", "AI that is easy to program", "A type of AI documentation"], a: "A movement to make AI models more transparent and interpretable to humans", e: "As models like deep neural networks become more complex ('black boxes'), XAI aims to create techniques to understand how they arrive at their decisions, which is crucial for trust, fairness, and debugging." },
+                        { q: "What is the difference between propositional logic and first-order logic in AI?", o: ["Propositional logic is more powerful", "First-order logic can represent objects and relations between them, while propositional logic only deals with simple true/false propositions", "They are the same", "First-order logic is older"], a: "First-order logic can represent objects and relations between them, while propositional logic only deals with simple true/false propositions", e: "Propositional logic can represent facts like 'It is raining'. First-order logic is more expressive and can represent facts like 'All humans are mortal', involving objects, properties, and quantifiers." },
+                        { q: "What is the 'symbol grounding problem'?", o: ["A problem with keyboard symbols", "The philosophical and technical challenge of how symbols (like words or logical statements) in an AI system get their meaning", "An issue with database schemas", "A syntax error in programming"], a: "The philosophical and technical challenge of how symbols (like words or logical statements) in an AI system get their meaning", e: "It questions how the symbols in a system can be connected to the real world they are meant to represent, rather than just being manipulated based on abstract rules." }
+                    ]
+                },
+                 ml: {
+                    name: "ML",
+                    icon: `<svg class="w-12 h-12 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>`,
+                    easy: [
+                        { q: "Which of the following is a type of supervised learning?", o: ["Clustering", "Regression", "Dimensionality Reduction", "Association"], a: "Regression", e: "Supervised learning involves learning a function that maps an input to an output based on example input-output pairs. Regression and classification are the two main types." },
+                        { q: "What is 'overfitting' in machine learning?", o: ["When a model is too simple", "When a model performs well on training data but poorly on unseen data", "When a model has high bias", "When a model is not trained for long enough"], a: "When a model performs well on training data but poorly on unseen data", e: "Overfitting occurs when a model learns the detail and noise in the training data to the extent that it negatively impacts the performance of the model on new, unseen data." },
+                        { q: "What is the difference between classification and regression?", o: ["Classification predicts a continuous value; regression predicts a category", "Classification predicts a category; regression predicts a continuous value", "They are the same", "Classification is unsupervised; regression is supervised"], a: "Classification predicts a category; regression predicts a continuous value", e: "Classification is for predicting discrete class labels (e.g., 'spam' or 'not spam'). Regression is for predicting continuous quantities (e.g., house price)." },
+                        { q: "What is a 'training set' in ML?", o: ["The data used to test the model", "The data used to teach or 'train' the model", "The final version of the model", "A set of instructions for the model"], a: "The data used to teach or 'train' the model", e: "The training set is the dataset of examples used during the learning process to fit the parameters of the model." },
+                        { q: "Which of these is an example of unsupervised learning?", o: ["Predicting house prices", "Identifying spam email", "Customer segmentation (clustering)", "Recognizing handwritten digits"], a: "Customer segmentation (clustering)", e: "Unsupervised learning finds patterns in data without pre-existing labels. Clustering groups similar data points together, like segmenting customers based on purchasing behavior." },
+                        { q: "What is a 'feature' in machine learning?", o: ["A special ability of a model", "An individual measurable property or characteristic of a phenomenon being observed", "The final prediction", "A bug in the code"], a: "An individual measurable property or characteristic of a phenomenon being observed", e: "Features are the input variables used by a model to make a prediction. For example, to predict a house price, features could be its size, number of bedrooms, and location." },
+                        { q: "What does a 'loss function' measure?", o: ["The accuracy of the model", "How well the model's prediction matches the true label", "The speed of the model", "The amount of data used"], a: "How well the model's prediction matches the true label", e: "A loss function quantifies the 'cost' of a wrong prediction. The goal of training is to find model parameters that minimize this loss function." },
+                        { q: "What is a 'test set' used for?", o: ["To train the model", "To tune the model's parameters", "To provide an unbiased evaluation of the final model's performance", "To gather more data"], a: "To provide an unbiased evaluation of the final model's performance", e: "The test set is a separate dataset that the model has never seen before. It's used to assess how well the model generalizes to new, unseen data." }
+                    ],
+                    medium: [
+                        { q: "What is the primary purpose of a validation set?", o: ["To train the final model", "To tune model hyperparameters", "To test the model after training", "To gather more data"], a: "To tune model hyperparameters", e: "A validation set is used to 'tune' the model's hyperparameters and make decisions about the model's architecture. It provides an unbiased evaluation of a model fit on the training dataset while tuning." },
+                        { q: "What is a 'confusion matrix' used for?", o: ["To visualize the performance of a classification algorithm", "To measure the error of a regression model", "To cluster data points", "To select features"], a: "To visualize the performance of a classification algorithm", e: "A confusion matrix is a table used to describe the performance of a classification model on a set of test data for which the true values are known. It shows true positives, true negatives, false positives, and false negatives." },
+                        { q: "What is the 'bias-variance tradeoff'?", o: ["A tradeoff between training speed and accuracy", "The problem of balancing the error from erroneous assumptions (bias) and the error from sensitivity to small fluctuations in the training set (variance)", "A choice between two different algorithms", "A financial model"], a: "The problem of balancing the error from erroneous assumptions (bias) and the error from sensitivity to small fluctuations in the training set (variance)", e: "A simple model has high bias and low variance (underfitting). A complex model has low bias and high variance (overfitting). The goal is to find a balance." },
+                        { q: "What is cross-validation?", o: ["A method for validating user inputs", "A resampling technique used to evaluate machine learning models on a limited data sample", "A way to visualize data", "A type of machine learning model"], a: "A resampling technique used to evaluate machine learning models on a limited data sample", e: "A common method is k-fold cross-validation, where the data is split into 'k' subsets, and the model is trained and tested 'k' times, using a different subset for testing each time." },
+                        { q: "What is the difference between precision and recall?", o: ["They are the same metric", "Precision measures 'of all positive predictions, how many were correct?'; Recall measures 'of all actual positives, how many did we find?'", "Precision is for regression, recall is for classification", "Precision is a measure of bias, recall is a measure of variance"], a: "Precision measures 'of all positive predictions, how many were correct?'; Recall measures 'of all actual positives, how many did we find?'", e: "Precision = TP / (TP + FP). Recall = TP / (TP + FN). There is often a tradeoff between the two." },
+                        { q: "What is a Decision Tree in machine learning?", o: ["A flowchart-like structure where an internal node represents a feature, the branch represents a decision rule, and each leaf node represents the outcome", "A method for visualizing decisions", "A database structure", "A type of neural network"], a: "A flowchart-like structure where an internal node represents a feature, the branch represents a decision rule, and each leaf node represents the outcome", e: "Decision trees are a simple and interpretable model for both classification and regression tasks." },
+                        { q: "What is 'feature scaling' and why is it important?", o: ["Creating new features", "A method to standardize the range of independent variables or features of data. It's important for algorithms that are sensitive to the magnitude of features, like SVMs and Gradient Descent", "Reducing the number of features", "It is not important"], a: "A method to standardize the range of independent variables or features of data. It's important for algorithms that are sensitive to the magnitude of features, like SVMs and Gradient Descent", e: "Techniques like Standardization (Z-score normalization) and Normalization (Min-Max scaling) are used to bring all features to a similar scale, preventing features with larger scales from dominating the model." },
+                        { q: "What is One-Hot Encoding used for?", o: ["Encrypting data", "Converting categorical data into a numerical format that can be fed into machine learning algorithms", "Scaling numerical features", "Selecting the most important features"], a: "Converting categorical data into a numerical format that can be fed into machine learning algorithms", e: "It takes a categorical feature (e.g., 'Color' with values 'Red', 'Green', 'Blue') and creates new binary columns for each category." }
+                    ],
+                    hard: [
+                        { q: "What is 'gradient descent'?", o: ["A feature selection method", "An optimization algorithm used to find the values of parameters (coefficients) of a function that minimizes a cost function", "A type of neural network layer", "A data normalization technique"], a: "An optimization algorithm used to find the values of parameters (coefficients) of a function that minimizes a cost function", e: "Gradient descent is an iterative first-order optimization algorithm used to find a local minimum/maximum of a given function. In ML, it's used to update the parameters of your model to minimize a loss function." },
+                        { q: "What is the difference between L1 and L2 regularization?", o: ["L1 adds a penalty equal to the sum of the absolute value of coefficients, while L2 adds the sum of the squared value", "L1 can lead to sparse models (some coefficients are zero), while L2 does not", "L1 is also known as Lasso, and L2 is known as Ridge", "All of the above"], a: "All of the above", e: "Both L1 (Lasso) and L2 (Ridge) are methods to reduce overfitting. L1 regularization adds a penalty equal to the absolute value of the magnitude of coefficients, which can result in some coefficients becoming exactly zero, effectively performing feature selection. L2 adds a penalty equal to the square of the magnitude of coefficients, which shrinks coefficients but doesn't set them to zero." },
+                        { q: "What is an ensemble method in machine learning?", o: ["A method that uses only one model", "A technique that combines several base models in order to produce one optimal predictive model", "A method for data visualization", "A feature engineering technique"], a: "A technique that combines several base models in order to produce one optimal predictive model", e: "Ensemble methods like Bagging (e.g., Random Forest) and Boosting (e.g., Gradient Boosting, AdaBoost) often achieve better performance than a single model." },
+                        { q: "Explain the 'kernel trick' in Support Vector Machines (SVMs).", o: ["A way to speed up SVM training", "It allows SVMs to solve non-linear classification problems by mapping the data into a higher-dimensional space where a linear separator can be found", "A feature selection method for SVMs", "A method to avoid overfitting"], a: "It allows SVMs to solve non-linear classification problems by mapping the data into a higher-dimensional space where a linear separator can be found", e: "The 'trick' is that it does this without explicitly computing the coordinates of the data in the higher-dimensional space, which would be computationally expensive." },
+                        { q: "What is Principal Component Analysis (PCA)?", o: ["A classification algorithm", "A dimensionality reduction technique that transforms a large set of variables into a smaller one that still contains most of the information", "A clustering algorithm", "A type of regularization"], a: "A dimensionality reduction technique that transforms a large set of variables into a smaller one that still contains most of the information", e: "PCA works by finding a new set of orthogonal axes, called principal components, that capture the maximum variance in the data." },
+                        { q: "What is backpropagation and what is its role in training neural networks?", o: ["A method to select the number of neurons", "An algorithm for efficiently calculating the gradients of the loss function with respect to the weights of the network, which are then used to update the weights", "A way to regularize the network", "A type of activation function"], a: "An algorithm for efficiently calculating the gradients of the loss function with respect to the weights of the network, which are then used to update the weights", e: "Backpropagation is the core algorithm behind training deep neural networks. It propagates the error from the output layer back to the input layer, allowing the network to learn by adjusting its weights via gradient descent." },
+                        { q: "What is the difference between Bagging and Boosting?", o: ["Bagging trains models in parallel; Boosting trains them sequentially", "Bagging aims to reduce variance; Boosting aims to reduce bias", "Random Forest is a Bagging technique; Gradient Boosting is a Boosting technique", "All of the above"], a: "All of the above", e: "In Bagging (Bootstrap Aggregating), multiple models are trained independently on different subsets of the data. In Boosting, models are trained sequentially, with each new model trying to correct the errors of the previous one." },
+                        { q: "What is the ROC curve and what does AUC represent?", o: ["A plot of precision vs. recall; AUC is the area under it", "A plot of the true positive rate vs. the false positive rate at various threshold settings; AUC is the area under this curve", "A plot of training loss vs. validation loss", "A visualization of clusters"], a: "A plot of the true positive rate vs. the false positive rate at various threshold settings; AUC is the area under this curve", e: "The ROC (Receiver Operating Characteristic) curve is a performance measurement for classification problems. The AUC (Area Under the ROC Curve) represents the model's ability to distinguish between positive and negative classes. An AUC of 1.0 is a perfect classifier, while 0.5 is no better than random guessing." }
+                    ]
+                },
+                 mlops: {
+                    name: "MLOps",
+                    icon: `<svg class="w-12 h-12 text-rose-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>`,
+                    easy: [
+                        { q: "What is the primary goal of MLOps?", o: ["To build more accurate models", "To automate and streamline the end-to-end machine learning lifecycle", "To write cleaner Python code", "To visualize data"], a: "To automate and streamline the end-to-end machine learning lifecycle", e: "MLOps (Machine Learning Operations) is a set of practices that aims to deploy and maintain machine learning models in production reliably and efficiently." },
+                        { q: "What is CI/CD in the context of MLOps?", o: ["Correcting Inaccuracies / Correcting Data", "Continuous Integration / Continuous Deployment (or Delivery)", "Computational Intelligence / Complex Datasets", "Cloud Integration / Cloud Deployment"], a: "Continuous Integration / Continuous Deployment (or Delivery)", e: "CI/CD is a practice from DevOps applied to MLOps. CI involves automatically testing code and components. CD involves automatically deploying the model or application." },
+                        { q: "What is version control, and why is it important in MLOps?", o: ["A way to control the Python version", "The practice of tracking and managing changes to software code, data, and models. It's crucial for reproducibility and collaboration.", "A tool for monitoring model performance", "A type of database"], a: "The practice of tracking and managing changes to software code, data, and models. It's crucial for reproducibility and collaboration.", e: "Tools like Git are used to version control not just code, but also datasets (with tools like DVC) and models, ensuring you can always go back to a previous working version." },
+                        { q: "What is a 'model registry'?", o: ["A list of all possible ML models", "A centralized repository for storing, versioning, and managing trained machine learning models", "A place to register for ML competitions", "A hardware component"], a: "A centralized repository for storing, versioning, and managing trained machine learning models", e: "A model registry acts as a central hub for the models that have been trained, allowing teams to track model lineage, versions, and stage (e.g., development, staging, production)." },
+                        { q: "Why is monitoring important for models in production?", o: ["To make sure the server is running", "To track model performance, detect drift, and ensure it continues to provide business value", "To track user activity", "To reduce cloud costs"], a: "To track model performance, detect drift, and ensure it continues to provide business value", e: "Models can degrade over time due to changes in the data (data drift). Monitoring helps detect these issues so the model can be retrained or updated." },
+                        { q: "What is 'Infrastructure as Code' (IaC)?", o: ["Writing code on paper", "The managing and provisioning of infrastructure through code instead of through manual processes", "A type of programming language", "A method for commenting code"], a: "The managing and provisioning of infrastructure through code instead of through manual processes", e: "Tools like Terraform or AWS CloudFormation allow you to define your servers, databases, and networks in code, which makes setups reproducible and scalable." },
+                        { q: "Which of these is a key component of an MLOps pipeline?", o: ["Manual model deployment", "Automated testing", "Keeping data on a personal laptop", "Avoiding version control"], a: "Automated testing", e: "Automated testing for data, model code, and the model itself is a cornerstone of MLOps, ensuring reliability and quality." },
+                        { q: "What is the relationship between MLOps and DevOps?", o: ["They are unrelated", "MLOps applies the principles of DevOps to the machine learning lifecycle", "MLOps is a replacement for DevOps", "DevOps is a subset of MLOps"], a: "MLOps applies the principles of DevOps to the machine learning lifecycle", e: "MLOps extends DevOps practices like CI/CD, automation, and monitoring to address the unique challenges of machine learning, such as data versioning, model validation, and drift." }
+                    ],
+                    medium: [
+                        { q: "What is 'model drift'?", o: ["A change in the model's architecture", "The degradation of a model's predictive power due to changes in the data or the environment over time", "An error in the model's training code", "When a model is deployed to a new server"], a: "The degradation of a model's predictive power due to changes in the data or the environment over time", e: "Model drift, also known as concept drift, happens when the statistical properties of the target variable, which the model is trying to predict, change over time in unforeseen ways." },
+                        { q: "What is the purpose of a feature store?", o: ["To store trained models", "To version control code", "A central repository to store, share, and manage features for machine learning models", "To monitor model performance"], a: "A central repository to store, share, and manage features for machine learning models", e: "A feature store is a central place where you can store curated features that can be used across many different models. It helps with consistency and discovery of features." },
+                        { q: "What is the difference between data drift and concept drift?", o: ["They are the same", "Data drift is a change in the input data distribution; concept drift is a change in the relationship between input and output data", "Data drift affects training; concept drift affects serving", "Data drift is easier to detect"], a: "Data drift is a change in the input data distribution; concept drift is a change in the relationship between input and output data", e: "An example of data drift: a model trained on day-time images is now receiving night-time images. An example of concept drift: a model predicting fraud finds that the very definition and patterns of fraud have changed." },
+                        { q: "What are some common strategies for deploying ML models?", o: ["A/B Testing", "Canary Deployment", "Shadow Deployment", "All of the above"], a: "All of the above", e: "These strategies allow for safe, gradual rollouts of new models. A/B testing compares models, Canary deployments release to a small subset of users, and Shadow deployments run the new model alongside the old one without affecting user responses." },
+                        { q: "What is 'data validation' in an ML pipeline?", o: ["Checking if the model's predictions are correct", "The process of automatically checking the quality and statistical properties of incoming data", "Manually inspecting the data", "Converting data to the correct format"], a: "The process of automatically checking the quality and statistical properties of incoming data", e: "Data validation ensures that the data used for training and prediction is as expected, checking for schema changes, statistical drift, and anomalies. Tools like TFDV (TensorFlow Data Validation) help with this." },
+                        { q: "What is a 'training-serving skew'?", o: ["When the model performs better in production than in training", "A difference between model performance during training and performance during serving", "An error in the serving infrastructure", "A type of data bias"], a: "A difference between model performance during training and performance during serving", e: "This can happen for many reasons, such as differences in data preprocessing between the training and serving environments, or changes in the data over time (data drift)." },
+                        { q: "What is the role of an orchestration tool like Kubeflow or Airflow in MLOps?", o: ["To serve the model via an API", "To author, schedule, and monitor the steps in a complex ML workflow (pipeline)", "To store training data", "To visualize model performance"], a: "To author, schedule, and monitor the steps in a complex ML workflow (pipeline)", e: "Orchestrators are used to define the entire ML pipeline as a series of dependent steps (e.g., data ingestion, preprocessing, training, evaluation, deployment) and manage their execution." },
+                        { q: "Why is it important to version datasets in MLOps?", o: ["To save disk space", "To ensure reproducibility of experiments and models", "It is only important for code", "To make the data public"], a: "To ensure reproducibility of experiments and models", e: "To reproduce a specific model, you need the exact code, hyperparameters, AND the exact version of the data it was trained on. Tools like DVC (Data Version Control) are designed for this purpose." }
+                    ],
+                    hard: [
+                        { q: "What are the key stages in an MLOps pipeline?", o: ["Data Ingestion, Model Training, Model Deployment", "Data Engineering, Model Engineering, Model Deployment", "Data Ingestion, Data Validation, Model Training, Model Validation, Deployment, and Monitoring", "Code, Build, Test, Deploy"], a: "Data Ingestion, Data Validation, Model Training, Model Validation, Deployment, and Monitoring", e: "A mature MLOps pipeline includes automated stages for data handling (ingestion, validation), model development (training, validation), and production operations (deployment, monitoring)." },
+                        { q: "What is the role of containerization (e.g., Docker) in MLOps?", o: ["To make models run faster", "To provide a consistent and reproducible environment for training and deploying models", "To store training data", "It has no role in MLOps"], a: "To provide a consistent and reproducible environment for training and deploying models", e: "Containerization packages an application's code with all its dependencies into a single 'container'. This ensures that the ML model and its environment are consistent from development to production, which solves the 'it works on my machine' problem." },
+                        { q: "What is a 'shadow deployment' strategy?", o: ["Deploying a model to a secure, hidden server", "Running a new model in production alongside the current model, without it serving live traffic, to monitor its performance and behavior", "Gradually shifting traffic to a new model", "Deploying two models and comparing their performance"], a: "Running a new model in production alongside the current model, without it serving live traffic, to monitor its performance and behavior", e: "Shadowing is a safe way to test a new model on real-world data and compare its predictions to the live model's predictions without any risk to the user experience." },
+                        { q: "What is Continuous Training (CT) in MLOps?", o: ["Training a model for a very long time", "A fully automated process where the system automatically retrains and serves new models when certain triggers are met", "Manually retraining the model every week", "A method for training on a continuous stream of data"], a: "A fully automated process where the system automatically retrains and serves new models when certain triggers are met", e: "CT is a key part of a mature MLOps setup. Triggers for retraining can include a schedule (e.g., daily), the availability of new data, or a detected degradation in model performance." },
+                        { q: "How can you test an ML model beyond simple accuracy metrics?", o: ["By testing for fairness and bias", "By performing metamorphic testing to check for robustness", "By testing on specific, important slices of the data", "All of the above"], a: "All of the above", e: "Comprehensive model testing involves checking not just overall accuracy, but also ensuring the model is fair to different user groups, robust to small perturbations in the input, and performs well on critical subsets of data." },
+                        { q: "What is a 'model card'?", o: ["A business card for a data scientist", "A document that provides transparency and context for a machine learning model's performance, limitations, and ethical considerations", "A configuration file for a model", "A type of GPU used for ML"], a: "A document that provides transparency and context for a machine learning model's performance, limitations, and ethical considerations", e: "Model cards are an important part of responsible AI. They provide details on the model's intended use, performance on different demographic groups, and any known biases or limitations." },
+                        { q: "What is the difference between a batch prediction and an online (real-time) prediction system?", o: ["Batch is faster than online", "Batch systems process a large number of inputs at once and are not time-sensitive; online systems provide predictions on-demand with low latency", "Batch is for training, online is for testing", "There is no difference"], a: "Batch systems process a large number of inputs at once and are not time-sensitive; online systems provide predictions on-demand with low latency", e: "Batch prediction is suitable for tasks like generating daily reports. Online prediction is necessary for interactive applications like recommendation engines or fraud detection at the point of transaction." },
+                        { q: "What is 'experiment tracking' in MLOps?", o: ["Tracking user experiments with the product", "The process of systematically logging all the parameters, code, data versions, and results for every ML experiment", "A/B testing different user interfaces", "A type of model monitoring"], a: "The process of systematically logging all the parameters, code, data versions, and results for every ML experiment", e: "Tools like MLflow and Weights & Biases are used for experiment tracking. It's crucial for reproducibility and for comparing different modeling approaches to find the best one." }
+                    ]
+                },
+                 deforml: {
+                    name: "Data Eng for ML",
+                    icon: `<svg class="w-12 h-12 text-cyan-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" /></svg>`,
+                    easy: [
+                        { q: "What does ETL stand for in data engineering?", o: ["Extract, Test, Load", "Extract, Transform, Load", "Execute, Transfer, Load", "Estimate, Transform, Link"], a: "Extract, Transform, Load", e: "ETL is a data integration process that combines data from multiple data sources into a single, consistent data store which is loaded into a data warehouse or other target system." },
+                        { q: "What is data cleaning?", o: ["Deleting all data", "The process of detecting and correcting corrupt or inaccurate records from a record set, table, or database", "Archiving old data", "Encrypting data"], a: "The process of detecting and correcting corrupt or inaccurate records from a record set, table, or database", e: "Data cleaning is a crucial step in preparing data for ML. It involves handling missing values, correcting inconsistencies, and removing outliers." },
+                        { q: "What is the difference between structured and unstructured data?", o: ["Structured data is organized; unstructured is not", "Structured data has a pre-defined model (like a table); unstructured data does not (like text or images)", "Structured data is text; unstructured is numbers", "There is no difference"], a: "Structured data has a pre-defined model (like a table); unstructured data does not (like text or images)", e: "SQL databases store structured data, while things like emails, social media posts, and images are examples of unstructured data." },
+                        { q: "What is a 'data pipeline'?", o: ["A physical pipe for data cables", "A series of steps where data is moved and processed from a source to a destination", "A tool for visualizing data", "A type of database"], a: "A series of steps where data is moved and processed from a source to a destination", e: "A data pipeline automates the processes of extracting, transforming, and loading data, making the flow of data reliable and efficient." },
+                        { q: "What is a 'Data Warehouse'?", o: ["A large storage building for servers", "A central repository of integrated data from one or more disparate sources, used for reporting and data analysis", "A place to store raw, unprocessed data", "A backup system for a database"], a: "A central repository of integrated data from one or more disparate sources, used for reporting and data analysis", e: "Data warehouses are designed to support business intelligence activities and are optimized for querying and analysis." },
+                        { q: "What does 'API' stand for?", o: ["Automated Program Interface", "Application Programming Interface", "Advanced Python Integration", "Applied Processing Infrastructure"], a: "Application Programming Interface", e: "An API is a set of rules and protocols that allows different software applications to communicate with each other. Data engineers often use APIs to extract data from various sources." },
+                        { q: "What is 'batch processing'?", o: ["Processing data in real-time", "Processing transactions one at a time", "Processing a large volume of data all at once, in a group or 'batch'", "A type of data encryption"], a: "Processing a large volume of data all at once, in a group or 'batch'", e: "Batch processing is efficient for large datasets and is often run during off-peak hours, for tasks like daily report generation." },
+                        { q: "What is JSON?", o: ["A scripting language", "JavaScript Object Notation, a lightweight format for storing and transporting data", "A type of database", "A data visualization library"], a: "JavaScript Object Notation, a lightweight format for storing and transporting data", e: "JSON is a common data format used for data exchange between a server and a web application, and is often retrieved from APIs." }
+                    ],
+                    medium: [
+                        { q: "What is the difference between a data lake and a data warehouse?", o: ["There is no difference", "A data lake stores structured data, while a data warehouse stores unstructured data", "A data lake stores raw data in its native format, while a data warehouse stores structured, filtered data", "Data warehouses are older technology"], a: "A data lake stores raw data in its native format, while a data warehouse stores structured,filtered data", e: "A data lake is a vast pool of raw data, the purpose for which is not yet defined. A data warehouse is a repository for structured, filtered data that has already been processed for a specific purpose." },
+                        { q: "What is feature engineering?", o: ["Building new features for a model", "Using domain knowledge to create new input variables (features) from raw data to improve model performance", "A tool for data visualization", "The process of deploying a model"], a: "Using domain knowledge to create new input variables (features) from raw data to improve model performance", e: "Feature engineering is the process of using domain knowledge to extract features from raw data. These features can be used to improve the performance of machine learning models." },
+                        { q: "What is the difference between ETL and ELT?", o: ["ETL transforms data before loading; ELT loads data before transforming", "ETL is for batch data; ELT is for streaming data", "ETL is older than ELT", "Both A and C"], a: "Both A and C", e: "In ETL (Extract, Transform, Load), transformation happens in a separate processing server. In ELT (Extract, Load, Transform), raw data is loaded directly into the target (like a cloud data warehouse), and the transformation happens using the power of the target system." },
+                        { q: "What is 'data partitioning' and why is it useful?", o: ["Splitting a table into smaller, more manageable pieces. It can significantly improve query performance and scalability.", "Encrypting parts of a database", "Creating a backup of a table", "Deleting old data"], a: "Splitting a table into smaller, more manageable pieces. It can significantly improve query performance and scalability.", e: "For example, partitioning a large sales table by date allows queries for a specific month to only scan that month's data, instead of the entire table." },
+                        { q: "What are columnar data formats like Parquet or ORC?", o: ["Data formats that store data row by row", "Data formats that store data column by column, which is highly efficient for analytical queries", "A type of data encryption", "Formats used only for image data"], a: "Data formats that store data column by column, which is highly efficient for analytical queries", e: "Columnar formats are ideal for analytical workloads because queries often only need to read a few columns from a table. This reduces the amount of I/O required, leading to much faster query performance." },
+                        { q: "What is the difference between batch and stream processing?", o: ["Batch processes data in large chunks; stream processing works on data as it arrives, in real-time or near real-time", "Batch is faster than stream", "Stream processing is only for video data", "There is no difference"], a: "Batch processes data in large chunks; stream processing works on data as it arrives, in real-time or near real-time", e: "Batch processing is suitable for historical analysis (e.g., daily sales reports), while stream processing is for immediate actions (e.g., real-time fraud detection)." },
+                        { q: "What is data modeling?", o: ["Creating a machine learning model", "The process of creating a conceptual representation of data objects, the associations between them, and the rules", "A way to visualize data", "The process of cleaning data"], a: "The process of creating a conceptual representation of data objects, the associations between them, and the rules", e: "Data modeling helps in visualizing data and enforcing business rules, consistency, and security. Star schema and snowflake schema are common data modeling techniques in data warehousing." },
+                        { q: "What is data quality?", o: ["The amount of data available", "A measure of the condition of data based on factors such as accuracy, completeness, consistency, reliability and whether it's up-to-date", "The speed at which data can be accessed", "The security of the data"], a: "A measure of the condition of data based on factors such as accuracy, completeness, consistency, reliability and whether it's up-to-date", e: "Poor data quality is a major reason for inaccurate analytics and machine learning models. Data engineering plays a key role in maintaining high data quality." }
+                    ],
+                    hard: [
+                        { q: "What is data lineage?", o: ["The family tree of the data scientists", "The data's origins, what happens to it and where it moves over time", "A type of database schema", "A security protocol for data"], a: "The data's origins, what happens to it and where it moves over time", e: "Data lineage provides visibility into the data lifecycle. It allows tracing data from its source to its destination, including all transformations it undergoes. This is crucial for debugging, auditing, and understanding data quality." },
+                        { q: "What is the role of Apache Airflow in a data engineering pipeline?", o: ["It's a database", "It's a data visualization tool", "It's a platform to programmatically author, schedule, and monitor workflows", "It's a machine learning library"], a: "It's a platform to programmatically author, schedule, and monitor workflows", e: "Airflow is an open-source workflow management platform. In data engineering, it's used to create, schedule, and monitor complex data pipelines (ETL/ELT jobs) as Directed Acyclic Graphs (DAGs) of tasks." },
+                        { q: "What is the CAP Theorem?", o: ["A theorem about data compression", "A principle that states it is impossible for a distributed data store to simultaneously provide more than two out of three guarantees: Consistency, Availability, and Partition Tolerance", "A security framework", "A machine learning algorithm"], a: "A principle that states it is impossible for a distributed data store to simultaneously provide more than two out of three guarantees: Consistency, Availability, and Partition Tolerance", e: "When designing a distributed system, engineers must make trade-offs. For example, a system might choose consistency and partition tolerance over availability (CP), or availability and partition tolerance over consistency (AP)." },
+                        { q: "What is 'idempotency' in the context of data pipelines?", o: ["The property of an operation that it can be applied multiple times without changing the result beyond the initial application", "Making a pipeline run faster", "A security feature", "A type of data transformation"], a: "The property of an operation that it can be applied multiple times without changing the result beyond the initial application", e: "An idempotent pipeline can be re-run safely in case of failure. For example, if a job fails midway, running it again will produce the same final state as if it had succeeded the first time, without creating duplicate data." },
+                        { q: "What are 'Slowly Changing Dimensions' (SCDs) in a data warehouse?", o: ["Dimensions that are not used often", "Techniques for managing the history of dimension attributes over time", "A performance issue in databases", "A type of data compression"], a: "Techniques for managing the history of dimension attributes over time", e: "For example, if a customer moves to a new address, how do you handle this change? Type 1 SCD overwrites the old value. Type 2 SCD adds a new row with the new address and keeps the old row for historical analysis." },
+                        { q: "What is the role of a data catalog?", o: ["A place to order datasets", "An organized inventory of data assets in an organization, providing context and metadata", "A tool for running SQL queries", "A backup system for a data warehouse"], a: "An organized inventory of data assets in an organization, providing context and metadata", e: "A data catalog helps data professionals discover, understand, and trust data. It typically includes information about data lineage, quality, and definitions." },
+                        { q: "What is the difference between a star schema and a snowflake schema?", o: ["A star schema has one central fact table and multiple dimension tables; a snowflake schema is a more complex version where dimension tables are normalized into multiple related tables", "A star schema is for small data; snowflake is for big data", "A snowflake schema is faster", "There is no difference"], a: "A star schema has one central fact table and multiple dimension tables; a snowflake schema is a more complex version where dimension tables are normalized into multiple related tables", e: "Star schemas are simpler and generally result in faster queries due to fewer joins. Snowflake schemas reduce data redundancy and can save storage space, but often require more complex queries." },
+                        { q: "What is Change Data Capture (CDC)?", o: ["A process of capturing changes made in a database and delivering them in real-time to a downstream system", "A method for versioning data", "A type of database backup", "A data quality checking tool"], a: "A process of capturing changes made in a database and delivering them in real-time to a downstream system", e: "CDC is a modern approach to data integration that avoids bulk data loading. It's highly efficient for replicating data to a data warehouse or for feeding real-time analytics systems, as it only processes the changes." }
+                    ]
+                }
+            };
+            
+            // --- STATE MANAGEMENT ---
+            let state = {
+                currentTopic: null,
+                currentQuestion: null,
+                activeView: 'quiz', // 'quiz' or 'reports'
+                userProgress: {
+                    // example structure:
+                    // aws: {
+                    //     difficulty: 'easy',
+                    //     streak: 0,
+                    //     stats: { 
+                    //         easy: { correct: 0, incorrect: 0 },
+                    //         medium: { correct: 0, incorrect: 0 },
+                    //         hard: { correct: 0, incorrect: 0 }
+                    //     }
+                    // }
+                }
+            };
+
+            const STREAK_TO_PROMOTE = 3;
+
+            // --- DOM Elements ---
+            const topicGrid = document.getElementById('topic-grid');
+            const quizView = document.getElementById('quiz-view');
+            const reportsView = document.getElementById('reports-view');
+            const topicSelectionView = document.getElementById('topic-selection-view');
+            const questionView = document.getElementById('question-view');
+            const navQuiz = document.getElementById('nav-quiz');
+            const navReports = document.getElementById('nav-reports');
+            const backToTopicsBtn = document.getElementById('back-to-topics-btn');
+
+            // --- INITIALIZATION ---
+            function init() {
+                loadProgress();
+                renderTopicCards();
+                addEventListeners();
+            }
+            
+            // --- DATA PERSISTENCE ---
+            function saveProgress() {
+                localStorage.setItem('quizAppProgress', JSON.stringify(state.userProgress));
+            }
+
+            function loadProgress() {
+                const savedProgress = localStorage.getItem('quizAppProgress');
+                if (savedProgress) {
+                    state.userProgress = JSON.parse(savedProgress);
+                }
+            }
+            
+            function initializeTopicProgress(topicKey) {
+                if (!state.userProgress[topicKey]) {
+                    state.userProgress[topicKey] = {
+                        difficulty: 'easy',
+                        streak: 0,
+                        stats: {
+                            easy: { correct: 0, incorrect: 0 },
+                            medium: { correct: 0, incorrect: 0 },
+                            hard: { correct: 0, incorrect: 0 }
+                        }
+                    };
+                }
+            }
+            
+            // --- UI RENDERING ---
+            function renderTopicCards() {
+                topicGrid.innerHTML = '';
+                Object.keys(questionBank).forEach(key => {
+                    const topic = questionBank[key];
+                    const card = document.createElement('div');
+                    card.className = 'topic-card bg-white p-4 rounded-lg shadow-md cursor-pointer flex flex-col items-center text-center';
+                    card.dataset.topic = key;
+                    
+                    initializeTopicProgress(key);
+                    const progress = state.userProgress[key];
+                    
+                    card.innerHTML = `
+                        ${topic.icon}
+                        <h3 class="text-lg font-semibold mt-2">${topic.name}</h3>
+                        <div class="mt-2 text-sm text-gray-500">
+                             <span class="difficulty-badge ${getDifficultyColor(progress.difficulty)}">${progress.difficulty.toUpperCase()}</span>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => selectTopic(key));
+                    topicGrid.appendChild(card);
+                });
+            }
+            
+            function renderQuestion() {
+                const topicKey = state.currentTopic;
+                const difficulty = state.userProgress[topicKey].difficulty;
+                const questions = questionBank[topicKey][difficulty];
+                
+                // Avoid repeating the last question if possible
+                let newQuestion;
+                do {
+                    newQuestion = questions[Math.floor(Math.random() * questions.length)];
+                } while (questions.length > 1 && newQuestion === state.currentQuestion);
+                
+                state.currentQuestion = newQuestion;
+                
+                document.getElementById('current-topic-text').textContent = questionBank[topicKey].name;
+                document.getElementById('current-difficulty-text').textContent = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+                document.getElementById('current-streak-text').textContent = state.userProgress[topicKey].streak;
+                document.getElementById('question-text').textContent = state.currentQuestion.q;
+
+                const optionsContainer = document.getElementById('options-container');
+                optionsContainer.innerHTML = '';
+                state.currentQuestion.o.forEach(optionText => {
+                    const button = document.createElement('button');
+                    button.textContent = optionText;
+                    button.className = 'w-full text-left p-3 bg-gray-100 rounded-lg hover:bg-blue-100 transition-colors';
+                    button.addEventListener('click', () => handleAnswer(button, optionText));
+                    optionsContainer.appendChild(button);
+                });
+
+                document.getElementById('feedback-container').classList.add('hidden');
+                document.getElementById('explanation-box').className = 'p-4 border-l-4 rounded-r-lg';
+            }
+            
+            function renderReports() {
+                const container = document.getElementById('reports-content');
+                const noReportsText = document.getElementById('no-reports-text');
+                container.innerHTML = '';
+                
+                const playedTopics = Object.keys(state.userProgress).filter(topicKey => {
+                    const stats = state.userProgress[topicKey].stats;
+                    return stats.easy.correct > 0 || stats.easy.incorrect > 0 ||
+                           stats.medium.correct > 0 || stats.medium.incorrect > 0 ||
+                           stats.hard.correct > 0 || stats.hard.incorrect > 0;
+                });
+
+                if (playedTopics.length === 0) {
+                    noReportsText.classList.remove('hidden');
+                    return;
+                }
+                
+                noReportsText.classList.add('hidden');
+
+                const reportGrid = document.createElement('div');
+                reportGrid.className = 'grid grid-cols-1 md:grid-cols-2 gap-6';
+
+                playedTopics.forEach(topicKey => {
+                    const topicProgress = state.userProgress[topicKey];
+                    const topicData = questionBank[topicKey];
+                    const topicCard = document.createElement('div');
+                    topicCard.className = 'border border-gray-200 p-4 rounded-lg';
+                    
+                    let totalCorrect = 0;
+                    let totalIncorrect = 0;
+                    
+                    let difficultyStatsHTML = '';
+                    ['easy', 'medium', 'hard'].forEach(diff => {
+                        const stats = topicProgress.stats[diff];
+                        totalCorrect += stats.correct;
+                        totalIncorrect += stats.incorrect;
+                        const total = stats.correct + stats.incorrect;
+                        const percentage = total === 0 ? 0 : Math.round((stats.correct / total) * 100);
+                        if (total > 0) {
+                           difficultyStatsHTML += `
+                            <div class="flex justify-between items-center text-sm mt-2">
+                                <span class="capitalize">${diff}</span>
+                                <span class="font-semibold ${percentage >= 70 ? 'text-green-600' : 'text-red-600'}">${percentage}%</span>
+                                <span class="text-gray-500 text-xs">(${stats.correct}/${total})</span>
+                            </div>
+                           `;
+                        }
+                    });
+
+                    const overallTotal = totalCorrect + totalIncorrect;
+                    const overallPercentage = overallTotal === 0 ? 0 : Math.round((totalCorrect / overallTotal) * 100);
+
+                    topicCard.innerHTML = `
+                        <div class="flex items-center mb-3">
+                           ${topicData.icon.replace('w-12 h-12', 'w-8 h-8')}
+                           <h3 class="text-xl font-semibold ml-3">${topicData.name}</h3>
+                        </div>
+                        <div class="mb-3">
+                            <p class="text-lg font-bold ${overallPercentage >= 70 ? 'text-green-600' : 'text-red-600'}">${overallPercentage}%</p>
+                            <p class="text-xs text-gray-500">Overall Correct (${totalCorrect}/${overallTotal})</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-gray-600 border-t pt-2 mt-2">By Difficulty</h4>
+                            ${difficultyStatsHTML || '<p class="text-sm text-gray-400 mt-2">No data for specific difficulties yet.</p>'}
+                        </div>
+                    `;
+                    reportGrid.appendChild(topicCard);
+                });
+                container.appendChild(reportGrid);
+            }
+
+            // --- EVENT HANDLERS & LOGIC ---
+            function addEventListeners() {
+                navQuiz.addEventListener('click', () => switchView('quiz'));
+                navReports.addEventListener('click', () => switchView('reports'));
+                backToTopicsBtn.addEventListener('click', showTopicSelection);
+                document.getElementById('next-question-btn').addEventListener('click', renderQuestion);
+                document.getElementById('modal-close-btn').addEventListener('click', hideModal);
+            }
+            
+            function switchView(view) {
+                state.activeView = view;
+                if (view === 'quiz') {
+                    quizView.classList.remove('hidden');
+                    reportsView.classList.add('hidden');
+                    navQuiz.classList.add('bg-blue-600', 'text-white');
+                    navQuiz.classList.remove('hover:bg-gray-200', 'text-gray-600');
+                    navReports.classList.remove('bg-blue-600', 'text-white');
+                    navReports.classList.add('hover:bg-gray-200', 'text-gray-600');
+                } else {
+                    quizView.classList.add('hidden');
+                    reportsView.classList.remove('hidden');
+                    navReports.classList.add('bg-blue-600', 'text-white');
+                    navReports.classList.remove('hover:bg-gray-200', 'text-gray-600');
+                    navQuiz.classList.remove('bg-blue-600', 'text-white');
+                    navQuiz.classList.add('hover:bg-gray-200', 'text-gray-600');
+                    renderReports();
+                }
+            }
+
+            function selectTopic(topicKey) {
+                state.currentTopic = topicKey;
+                initializeTopicProgress(topicKey);
+                topicSelectionView.classList.add('hidden');
+                questionView.classList.remove('hidden');
+                renderQuestion();
+            }
+
+            function showTopicSelection() {
+                state.currentTopic = null;
+                state.currentQuestion = null;
+                topicSelectionView.classList.remove('hidden');
+                questionView.classList.add('hidden');
+                renderTopicCards(); // Re-render to show updated difficulties
+            }
+            
+            function handleAnswer(button, selectedOption) {
+                 // Disable all buttons
+                document.querySelectorAll('#options-container button').forEach(btn => btn.disabled = true);
+                
+                const isCorrect = selectedOption === state.currentQuestion.a;
+                const topicProgress = state.userProgress[state.currentTopic];
+                const currentDifficulty = topicProgress.difficulty;
+
+                if (isCorrect) {
+                    button.className = 'w-full text-left p-3 bg-green-500 text-white rounded-lg';
+                    topicProgress.streak++;
+                    topicProgress.stats[currentDifficulty].correct++;
+                    
+                    // Check for promotion
+                    if (topicProgress.streak >= STREAK_TO_PROMOTE) {
+                        if (currentDifficulty === 'easy') {
+                            topicProgress.difficulty = 'medium';
+                            topicProgress.streak = 0;
+                            showModal('Promotion!', `Great job! You've been promoted to Medium difficulty in ${questionBank[state.currentTopic].name}.`, 'promotion');
+                        } else if (currentDifficulty === 'medium') {
+                            topicProgress.difficulty = 'hard';
+                            topicProgress.streak = 0;
+                            showModal('Excellent!', `You've reached Hard difficulty in ${questionBank[state.currentTopic].name}! Keep it up.`, 'promotion');
+                        }
+                    } else if (topicProgress.streak > 0 && topicProgress.streak % 5 === 0) {
+                         showModal('On a Roll!', `That's a streak of ${topicProgress.streak}! You're doing great.`, 'streak');
+                    }
+
+                } else {
+                    button.className = 'w-full text-left p-3 bg-red-500 text-white rounded-lg';
+                    topicProgress.streak = 0;
+                    topicProgress.stats[currentDifficulty].incorrect++;
+                    
+                    // Show correct answer
+                     document.querySelectorAll('#options-container button').forEach(btn => {
+                        if (btn.textContent === state.currentQuestion.a) {
+                            btn.className = 'w-full text-left p-3 bg-green-200 border-2 border-green-500 rounded-lg';
+                        }
+                    });
+
+                    // Show explanation
+                    const explanationBox = document.getElementById('explanation-box');
+                    explanationBox.classList.add('bg-red-50', 'border-red-500');
+                    document.getElementById('explanation-text').textContent = state.currentQuestion.e;
+                    
+                    // Check for demotion
+                    if (currentDifficulty === 'medium') {
+                        topicProgress.difficulty = 'easy';
+                         showModal('Back to Basics', `Let's reinforce the fundamentals. You've been moved to Easy difficulty.`, 'demotion');
+                    } else if (currentDifficulty === 'hard') {
+                        topicProgress.difficulty = 'medium';
+                        showModal('A Little Setback', `No worries, it happens! You've been moved to Medium difficulty to solidify your knowledge.`, 'demotion');
+                    }
+                }
+                
+                document.getElementById('feedback-container').classList.remove('hidden');
+                saveProgress();
+            }
+
+            function showModal(title, message, type) {
+                document.getElementById('modal-title').textContent = title;
+                document.getElementById('modal-message').textContent = message;
+                
+                const iconContainer = document.getElementById('modal-icon');
+                let iconSVG = '';
+                if(type === 'promotion') {
+                    iconSVG = `<svg class="w-16 h-16 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 11l3-3m0 0l3 3m-3-3v8m0-13a9 9 0 110 18 9 9 0 010-18z"></path></svg>`;
+                } else if (type === 'streak') {
+                     iconSVG = `<svg class="w-16 h-16 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>`;
+                } else { // demotion
+                    iconSVG = `<svg class="w-16 h-16 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+                }
+                iconContainer.innerHTML = iconSVG;
+                
+                document.getElementById('motivational-modal').classList.remove('hidden');
+                document.getElementById('motivational-modal').classList.add('flex');
+            }
+
+            function hideModal() {
+                 document.getElementById('motivational-modal').classList.add('hidden');
+                 document.getElementById('motivational-modal').classList.remove('flex');
+            }
+            
+            function getDifficultyColor(difficulty) {
+                switch(difficulty) {
+                    case 'easy': return 'bg-green-100 text-green-800';
+                    case 'medium': return 'bg-yellow-100 text-yellow-800';
+                    case 'hard': return 'bg-red-100 text-red-800';
+                    default: return 'bg-gray-100 text-gray-800';
+                }
+            }
+
+
+            // --- Start the App ---
+            init();
+
+        });
+    </script>
+
+</body>
+</html>
+
+
+
